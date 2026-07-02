@@ -54,7 +54,7 @@ pip install -r requirements.txt
 python app.py
 ```
 
-## Qué hace esta versión (v0.1)
+## Qué hace esta versión (v0.2)
 
 - ✅ Splash screen al iniciar
 - ✅ Ventana principal con tabla de productos
@@ -62,6 +62,10 @@ python app.py
 - ✅ Importador de Excel (`.xlsx`) que carga productos a la base de datos
 - ✅ Sistema de logs en `logs/app.log`
 - ✅ Configuración centralizada en `config.json`
+- 🆕 **Descarga automática de imágenes** desde la columna `imagen_url`, guardadas en `downloads/`
+- 🆕 Barra de progreso mientras se descargan las imágenes (no congela la interfaz)
+- 🆕 Columna "Imagen" en la tabla que indica: ✅ Descargada / ⏳ Pendiente / — (sin URL)
+- 🆕 Doble clic sobre un producto para ver su imagen descargada en una ventana emergente
 
 ## Formato esperado del Excel a importar
 
@@ -78,9 +82,17 @@ La hoja debe tener estas columnas (en cualquier orden, mismos encabezados):
 3. Escribe como mensaje de commit: `Versión 0.1`.
 4. Confirma los cambios (Commit changes).
 
+## Cómo usar la descarga de imágenes
+
+1. Importa tu catálogo desde Excel (botón "📂 Importar Excel")
+2. Clic en **"🖼 Descargar imágenes"**
+3. Verás una barra de progreso mientras se descargan una por una
+4. Al terminar, la columna "Imagen" mostrará ✅ Descargada en cada producto exitoso
+5. Doble clic sobre cualquier fila con imagen descargada para verla en grande
+
 ## Próximas versiones (roadmap)
 
-- v0.2 — Descarga automática de imágenes desde `imagen_url`
+- ~~v0.2 — Descarga automática de imágenes desde `imagen_url`~~ ✅ Completado
 - v0.3 — Buscador y filtros en la interfaz
 - v0.4 — Generador de fichas técnicas en PDF
 - v0.5 — Dashboard con estadísticas de inventario

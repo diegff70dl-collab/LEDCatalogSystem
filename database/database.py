@@ -68,5 +68,26 @@ class Database:
         cursor.execute("DELETE FROM productos WHERE id = ?", (producto_id,))
         self.conn.commit()
 
+    def update_imagen_local(self, producto_id, ruta_local):
+        cursor = self.conn.cursor()
+        cursor.execute(
+            "UPDATE productos SET imagen_local = ? WHERE id = ?",
+            (ruta_local, producto_id),
+        )
+        self.conn.commit()
+
+    def get_productos_sin_imagen_local(self):
+        """Productos que tienen imagen_url pero aún no se han descargado."""
+        cursor = self.conn.cursor()
+        cursor.execute(
+            """
+            SELECT * FROM productos
+            WHERE imagen_url IS NOT NULL AND imagen_url != ''
+              AND (imagen_local IS NULL OR imagen_local = '')
+            ORDER BY id
+            """
+        )
+        return cursor.fetchall()
+
     def close(self):
         self.conn.close()
