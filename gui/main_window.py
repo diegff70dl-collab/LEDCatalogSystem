@@ -11,6 +11,7 @@ from tkinter import ttk, filedialog, messagebox
 
 from modules.excel_reader import read_excel_catalog
 from modules.image_downloader import download_all_images
+from modules.pdf_generator import generar_ficha_pdf, generar_catalogo_pdf
 
 try:
     from PIL import Image, ImageTk
@@ -33,9 +34,11 @@ class MainWindow(tk.Frame):
         self.root.minsize(win_cfg.get("min_width", 800), win_cfg.get("min_height", 550))
 
         self.downloads_folder = config.get("downloads_folder", "downloads")
+        self.exports_folder = config.get("exports_folder", "exports")
         self._preview_image_ref = None  # evita que el garbage collector borre la imagen
         self._order_by = "id"
         self._order_dir = "DESC"
+        self._current_rows = []  # filas actualmente visibles (tras filtros)
 
         self.pack(fill="both", expand=True)
         self._build_toolbar()
@@ -60,6 +63,14 @@ class MainWindow(tk.Frame):
             toolbar, text="🖼 Descargar imágenes", command=self.download_images
         )
         self.download_btn.pack(side="left", padx=4)
+
+        tk.Button(
+            toolbar, text="📄 Ficha PDF", command=self.generate_selected_pdf
+        ).pack(side="left", padx=4)
+
+        tk.Button(
+            toolbar, text="📚 Catálogo PDF", command=self.generate_catalog_pdf
+        ).pack(side="left", padx=4)
 
         tk.Button(
             toolbar, text="🗑 Eliminar seleccionado", command=self.delete_selected
@@ -201,6 +212,7 @@ class MainWindow(tk.Frame):
         for row in rows:
             self.tree.insert("", "end", values=self._row_values(row))
 
+        self._current_rows = rows
         self.logger.info("Filtros aplicados: %d resultados.", len(rows))
 
     def clear_filters(self):
@@ -359,3 +371,93 @@ class MainWindow(tk.Frame):
 
         self._preview_image_ref = photo  # referencia para que no se borre
         tk.Label(preview, image=photo).pack(padx=10, pady=10)
+
+    def _get_selected_row(self):
+        selected = self.tree.selection()
+        if not selected:
+            return None
+
+        item = self.tree.item(selected[0])
+        producto_id = item["values"][0]
+
+        for r in self.db.get_all_productos():
+            if r["id"] == producto_id:
+                return r
+        return None
+
+    def generate_selected_pdf(self):
+        row = self._get_selected_row()
+        if row is None:
+            messagebox.showwarning(
+                "Nada seleccionado", "Selecciona un producto de la tabla primero."
+            )
+            return
+
+        os.makedirs(self.exports_folder, exist_ok=True)
+        default_name = f"ficha_{row['modelo']}.pdf".replace(" ", "_")
+        output_path = filedialog.asksaveasfilename(
+            title="Guardar ficha técnica",
+            initialdir=self.exports_folder,
+            initialfile=default_name,
+            defaultextension=".pdf",
+            filetypes=[("Archivo PDF", "*.pdf")],
+        )
+        if not output_path:
+            return
+
+        try:
+            generar_ficha_pdf(row, output_path, empresa=self.config.get("app_name", ""))
+        except Exception as e:
+            self.logger.error("Error al generar ficha PDF: %s", e)
+            messagebox.showerror("Error al generar PDF", str(e))
+            return
+
+        self.logger.info("Ficha PDF generada: %s", output_path)
+        messagebox.showinfo("Ficha generada", f"Se guardó la ficha técnica en:\n{output_path}")
+        self._open_file(output_path)
+
+    def generate_catalog_pdf(self):
+        productos = self._current_rows or self.db.get_all_productos()
+
+        if not productos:
+            messagebox.showinfo(
+                "Sin productos", "No hay productos que coincidan con los filtros actuales."
+            )
+            return
+
+        os.makedirs(self.exports_folder, exist_ok=True)
+        output_path = filedialog.asksaveasfilename(
+            title="Guardar catálogo en PDF",
+            initialdir=self.exports_folder,
+            initialfile="catalogo_LED.pdf",
+            defaultextension=".pdf",
+            filetypes=[("Archivo PDF", "*.pdf")],
+        )
+        if not output_path:
+            return
+
+        try:
+            generar_catalogo_pdf(productos, output_path, empresa=self.config.get("app_name", ""))
+        except Exception as e:
+            self.logger.error("Error al generar catálogo PDF: %s", e)
+            messagebox.showerror("Error al generar PDF", str(e))
+            return
+
+        self.logger.info("Catálogo PDF generado con %d productos: %s", len(productos), output_path)
+        messagebox.showinfo(
+            "Catálogo generado",
+            f"Se generó el catálogo con {len(productos)} producto(s) en:\n{output_path}",
+        )
+        self._open_file(output_path)
+
+    def _open_file(self, path):
+        """Abre el PDF generado con el visor predeterminado del sistema."""
+        try:
+            if os.name == "nt":
+                os.startfile(path)
+            elif os.uname().sysname == "Darwin":
+                os.system(f'open "{path}"')
+            else:
+                os.system(f'xdg-open "{path}"')
+        except Exception as e:
+            self.logger.warning("No se pudo abrir el PDF automáticamente: %s", e)

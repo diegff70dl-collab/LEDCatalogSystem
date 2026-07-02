@@ -54,7 +54,7 @@ pip install -r requirements.txt
 python app.py
 ```
 
-## Qué hace esta versión (v0.3)
+## Qué hace esta versión (v0.4)
 
 - ✅ Splash screen al iniciar
 - ✅ Ventana principal con tabla de productos
@@ -63,13 +63,11 @@ python app.py
 - ✅ Sistema de logs en `logs/app.log`
 - ✅ Configuración centralizada en `config.json`
 - ✅ Descarga automática de imágenes desde `imagen_url`, con barra de progreso
-- ✅ Columna "Imagen" con estado (✅ Descargada / ⏳ Pendiente / —) y vista previa con doble clic
-- 🆕 **Filtro por categoría** (menú desplegable, se llena automáticamente con tus datos)
-- 🆕 **Filtro por rango de precio** (mínimo y máximo)
-- 🆕 **Filtro por estado de imagen** (Todas / Descargada / Pendiente)
-- 🆕 Todos los filtros se combinan entre sí y con el buscador de texto
-- 🆕 **Ordenamiento**: clic en cualquier encabezado de columna (ID, Modelo, Descripción, Precio, Categoría) para ordenar ascendente/descendente
-- 🆕 Botón "✖ Limpiar filtros" para restablecer la vista
+- ✅ Columna "Imagen" con estado y vista previa con doble clic
+- ✅ Filtros combinables (categoría, precio, estado de imagen) + ordenamiento por columnas
+- 🆕 **Botón "📄 Ficha PDF"** — genera una ficha técnica en PDF del producto seleccionado (con imagen, precio, descripción y tabla de datos)
+- 🆕 **Botón "📚 Catálogo PDF"** — genera un solo PDF con una ficha por página de **todos los productos actualmente visibles** (respeta los filtros aplicados)
+- 🆕 Los PDF se guardan en la carpeta `exports/` y se abren automáticamente al terminar
 
 ## Formato esperado del Excel a importar
 
@@ -94,10 +92,16 @@ La hoja debe tener estas columnas (en cualquier orden, mismos encabezados):
 4. Al terminar, la columna "Imagen" mostrará ✅ Descargada en cada producto exitoso
 5. Doble clic sobre cualquier fila con imagen descargada para verla en grande
 
+## Cómo generar fichas técnicas en PDF
+
+- **Una sola ficha:** selecciona un producto en la tabla (clic sobre la fila) y presiona **"📄 Ficha PDF"**. Se abrirá un diálogo para elegir dónde guardarla.
+- **Catálogo completo:** aplica los filtros que quieras (por ejemplo, solo categoría "TVs") y presiona **"📚 Catálogo PDF"**. Se generará un PDF con una ficha por página, solo de los productos visibles en ese momento.
+- Ambos PDF se abren automáticamente al terminar, usando el visor predeterminado de tu computadora.
+
 ## Próximas versiones (roadmap)
 
 - ~~v0.2 — Descarga automática de imágenes desde `imagen_url`~~ ✅ Completado
 - ~~v0.3 — Buscador y filtros en la interfaz~~ ✅ Completado
-- v0.4 — Generador de fichas técnicas en PDF
+- ~~v0.4 — Generador de fichas técnicas en PDF~~ ✅ Completado
 - v0.5 — Dashboard con estadísticas de inventario
 - v1.0 — Sincronización con MySQL y publicación web
