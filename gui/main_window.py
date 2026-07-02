@@ -34,9 +34,12 @@ class MainWindow(tk.Frame):
 
         self.downloads_folder = config.get("downloads_folder", "downloads")
         self._preview_image_ref = None  # evita que el garbage collector borre la imagen
+        self._order_by = "id"
+        self._order_dir = "DESC"
 
         self.pack(fill="both", expand=True)
         self._build_toolbar()
+        self._build_filters_bar()
         self._build_progress_bar()
         self._build_table()
         self.refresh_table()
@@ -58,15 +61,56 @@ class MainWindow(tk.Frame):
         )
         self.download_btn.pack(side="left", padx=4)
 
-        tk.Label(toolbar, text="Buscar:").pack(side="left", padx=(20, 4))
-        self.search_var = tk.StringVar()
-        search_entry = tk.Entry(toolbar, textvariable=self.search_var, width=30)
-        search_entry.pack(side="left")
-        search_entry.bind("<KeyRelease>", lambda e: self.on_search())
-
         tk.Button(
             toolbar, text="🗑 Eliminar seleccionado", command=self.delete_selected
         ).pack(side="right", padx=4)
+
+    def _build_filters_bar(self):
+        filters = tk.Frame(self, pady=6, padx=8)
+        filters.pack(fill="x")
+
+        tk.Label(filters, text="Buscar:").pack(side="left")
+        self.search_var = tk.StringVar()
+        search_entry = tk.Entry(filters, textvariable=self.search_var, width=26)
+        search_entry.pack(side="left", padx=(4, 16))
+        search_entry.bind("<KeyRelease>", lambda e: self.apply_filters())
+
+        tk.Label(filters, text="Categoría:").pack(side="left")
+        self.categoria_var = tk.StringVar(value="Todas")
+        self.categoria_combo = ttk.Combobox(
+            filters, textvariable=self.categoria_var, state="readonly", width=16, values=["Todas"]
+        )
+        self.categoria_combo.pack(side="left", padx=(4, 16))
+        self.categoria_combo.bind("<<ComboboxSelected>>", lambda e: self.apply_filters())
+
+        tk.Label(filters, text="Precio min:").pack(side="left")
+        self.precio_min_var = tk.StringVar()
+        tk.Entry(filters, textvariable=self.precio_min_var, width=8).pack(side="left", padx=(4, 10))
+
+        tk.Label(filters, text="Precio max:").pack(side="left")
+        self.precio_max_var = tk.StringVar()
+        precio_max_entry = tk.Entry(filters, textvariable=self.precio_max_var, width=8)
+        precio_max_entry.pack(side="left", padx=(4, 16))
+
+        for entry in (self.precio_min_var, self.precio_max_var):
+            entry.trace_add("write", lambda *args: self.apply_filters())
+
+        tk.Label(filters, text="Imagen:").pack(side="left")
+        self.imagen_estado_var = tk.StringVar(value="Todas")
+        imagen_combo = ttk.Combobox(
+            filters, textvariable=self.imagen_estado_var, state="readonly", width=12,
+            values=["Todas", "Descargada", "Pendiente"],
+        )
+        imagen_combo.pack(side="left", padx=(4, 16))
+        imagen_combo.bind("<<ComboboxSelected>>", lambda e: self.apply_filters())
+
+        tk.Button(filters, text="✖ Limpiar filtros", command=self.clear_filters).pack(side="left")
+
+    def _refresh_categorias(self):
+        categorias = ["Todas"] + self.db.get_categorias()
+        self.categoria_combo.config(values=categorias)
+        if self.categoria_var.get() not in categorias:
+            self.categoria_var.set("Todas")
 
     def _build_progress_bar(self):
         self.progress_frame = tk.Frame(self, padx=8)
@@ -98,7 +142,7 @@ class MainWindow(tk.Frame):
         }
 
         for col in columns:
-            self.tree.heading(col, text=headers[col])
+            self.tree.heading(col, text=headers[col], command=lambda c=col: self.sort_by_column(c))
             self.tree.column(col, width=widths[col], anchor="w")
 
         vsb = ttk.Scrollbar(self, orient="vertical", command=self.tree.yview)
@@ -109,6 +153,8 @@ class MainWindow(tk.Frame):
 
         self.tree.bind("<Double-1>", self.on_row_double_click)
 
+    SORTABLE_COLUMNS = {"id", "modelo", "descripcion", "precio", "categoria"}
+
     def _row_values(self, row):
         imagen_estado = "✅ Descargada" if row["imagen_local"] else ("⏳ Pendiente" if row["imagen_url"] else "—")
         return (
@@ -117,22 +163,65 @@ class MainWindow(tk.Frame):
         )
 
     def refresh_table(self):
-        for item in self.tree.get_children():
-            self.tree.delete(item)
+        self._refresh_categorias()
+        self.apply_filters()
 
-        for row in self.db.get_all_productos():
-            self.tree.insert("", "end", values=self._row_values(row))
+    def _parse_precio(self, texto):
+        texto = texto.strip()
+        if not texto:
+            return None
+        try:
+            return float(texto)
+        except ValueError:
+            return None
 
-        self.logger.info("Tabla actualizada.")
-
-    def on_search(self):
+    def apply_filters(self):
         texto = self.search_var.get().strip()
+        categoria = self.categoria_var.get()
+        categoria = "" if categoria in ("", "Todas") else categoria
+
+        precio_min = self._parse_precio(self.precio_min_var.get())
+        precio_max = self._parse_precio(self.precio_max_var.get())
+
+        estado_map = {"Todas": "", "Descargada": "descargada", "Pendiente": "pendiente"}
+        estado_imagen = estado_map.get(self.imagen_estado_var.get(), "")
+
+        rows = self.db.filter_productos(
+            texto=texto,
+            categoria=categoria,
+            precio_min=precio_min,
+            precio_max=precio_max,
+            estado_imagen=estado_imagen,
+            order_by=self._order_by,
+            order_dir=self._order_dir,
+        )
+
         for item in self.tree.get_children():
             self.tree.delete(item)
-
-        rows = self.db.search_productos(texto) if texto else self.db.get_all_productos()
         for row in rows:
             self.tree.insert("", "end", values=self._row_values(row))
+
+        self.logger.info("Filtros aplicados: %d resultados.", len(rows))
+
+    def clear_filters(self):
+        self.search_var.set("")
+        self.categoria_var.set("Todas")
+        self.precio_min_var.set("")
+        self.precio_max_var.set("")
+        self.imagen_estado_var.set("Todas")
+        self.apply_filters()
+
+    def sort_by_column(self, column):
+        if column not in self.SORTABLE_COLUMNS:
+            return  # imagen_url / imagen_estado no son ordenables directamente
+
+        if self._order_by == column:
+            self._order_dir = "ASC" if self._order_dir == "DESC" else "DESC"
+        else:
+            self._order_by = column
+            self._order_dir = "ASC"
+
+        self.apply_filters()
 
     def import_excel(self):
         file_path = filedialog.askopenfilename(

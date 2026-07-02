@@ -54,7 +54,7 @@ pip install -r requirements.txt
 python app.py
 ```
 
-## Qué hace esta versión (v0.2)
+## Qué hace esta versión (v0.3)
 
 - ✅ Splash screen al iniciar
 - ✅ Ventana principal con tabla de productos
@@ -62,10 +62,14 @@ python app.py
 - ✅ Importador de Excel (`.xlsx`) que carga productos a la base de datos
 - ✅ Sistema de logs en `logs/app.log`
 - ✅ Configuración centralizada en `config.json`
-- 🆕 **Descarga automática de imágenes** desde la columna `imagen_url`, guardadas en `downloads/`
-- 🆕 Barra de progreso mientras se descargan las imágenes (no congela la interfaz)
-- 🆕 Columna "Imagen" en la tabla que indica: ✅ Descargada / ⏳ Pendiente / — (sin URL)
-- 🆕 Doble clic sobre un producto para ver su imagen descargada en una ventana emergente
+- ✅ Descarga automática de imágenes desde `imagen_url`, con barra de progreso
+- ✅ Columna "Imagen" con estado (✅ Descargada / ⏳ Pendiente / —) y vista previa con doble clic
+- 🆕 **Filtro por categoría** (menú desplegable, se llena automáticamente con tus datos)
+- 🆕 **Filtro por rango de precio** (mínimo y máximo)
+- 🆕 **Filtro por estado de imagen** (Todas / Descargada / Pendiente)
+- 🆕 Todos los filtros se combinan entre sí y con el buscador de texto
+- 🆕 **Ordenamiento**: clic en cualquier encabezado de columna (ID, Modelo, Descripción, Precio, Categoría) para ordenar ascendente/descendente
+- 🆕 Botón "✖ Limpiar filtros" para restablecer la vista
 
 ## Formato esperado del Excel a importar
 
@@ -93,7 +97,7 @@ La hoja debe tener estas columnas (en cualquier orden, mismos encabezados):
 ## Próximas versiones (roadmap)
 
 - ~~v0.2 — Descarga automática de imágenes desde `imagen_url`~~ ✅ Completado
-- v0.3 — Buscador y filtros en la interfaz
+- ~~v0.3 — Buscador y filtros en la interfaz~~ ✅ Completado
 - v0.4 — Generador de fichas técnicas en PDF
 - v0.5 — Dashboard con estadísticas de inventario
 - v1.0 — Sincronización con MySQL y publicación web
