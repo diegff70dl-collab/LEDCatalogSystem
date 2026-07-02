@@ -63,6 +63,59 @@ class Database:
         )
         return cursor.fetchall()
 
+    def get_estadisticas(self):
+        """
+        Devuelve un diccionario con estadísticas generales del inventario:
+        total de productos, valor total, precio promedio, desglose por
+        categoría (cantidad y valor) y estado de descarga de imágenes.
+        """
+        cursor = self.conn.cursor()
+
+        cursor.execute("SELECT COUNT(*) AS total, COALESCE(SUM(precio), 0) AS valor_total, COALESCE(AVG(precio), 0) AS precio_promedio FROM productos")
+        resumen = cursor.fetchone()
+
+        cursor.execute(
+            """
+            SELECT COALESCE(NULLIF(categoria, ''), 'Sin categoría') AS categoria,
+                   COUNT(*) AS cantidad,
+                   COALESCE(SUM(precio), 0) AS valor
+            FROM productos
+            GROUP BY categoria
+            ORDER BY cantidad DESC
+            """
+        )
+        por_categoria = [dict(row) for row in cursor.fetchall()]
+
+        cursor.execute(
+            """
+            SELECT
+                SUM(CASE WHEN imagen_local IS NOT NULL AND imagen_local != '' THEN 1 ELSE 0 END) AS descargadas,
+                SUM(CASE WHEN (imagen_url IS NOT NULL AND imagen_url != '')
+                          AND (imagen_local IS NULL OR imagen_local = '') THEN 1 ELSE 0 END) AS pendientes,
+                SUM(CASE WHEN imagen_url IS NULL OR imagen_url = '' THEN 1 ELSE 0 END) AS sin_url
+            FROM productos
+            """
+        )
+        imagenes = cursor.fetchone()
+
+        cursor.execute("SELECT modelo, precio FROM productos ORDER BY precio DESC LIMIT 1")
+        mas_caro = cursor.fetchone()
+
+        cursor.execute("SELECT modelo, precio FROM productos WHERE precio > 0 ORDER BY precio ASC LIMIT 1")
+        mas_barato = cursor.fetchone()
+
+        return {
+            "total_productos": resumen["total"],
+            "valor_total": resumen["valor_total"],
+            "precio_promedio": resumen["precio_promedio"],
+            "por_categoria": por_categoria,
+            "imagenes_descargadas": imagenes["descargadas"] or 0,
+            "imagenes_pendientes": imagenes["pendientes"] or 0,
+            "imagenes_sin_url": imagenes["sin_url"] or 0,
+            "producto_mas_caro": dict(mas_caro) if mas_caro else None,
+            "producto_mas_barato": dict(mas_barato) if mas_barato else None,
+        }
+
     def get_categorias(self):
         """Devuelve la lista de categorías distintas ya usadas (sin vacías)."""
         cursor = self.conn.cursor()

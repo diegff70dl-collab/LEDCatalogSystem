@@ -54,7 +54,7 @@ pip install -r requirements.txt
 python app.py
 ```
 
-## Qué hace esta versión (v0.4)
+## Qué hace esta versión (v0.5)
 
 - ✅ Splash screen al iniciar
 - ✅ Ventana principal con tabla de productos
@@ -65,9 +65,14 @@ python app.py
 - ✅ Descarga automática de imágenes desde `imagen_url`, con barra de progreso
 - ✅ Columna "Imagen" con estado y vista previa con doble clic
 - ✅ Filtros combinables (categoría, precio, estado de imagen) + ordenamiento por columnas
-- 🆕 **Botón "📄 Ficha PDF"** — genera una ficha técnica en PDF del producto seleccionado (con imagen, precio, descripción y tabla de datos)
-- 🆕 **Botón "📚 Catálogo PDF"** — genera un solo PDF con una ficha por página de **todos los productos actualmente visibles** (respeta los filtros aplicados)
-- 🆕 Los PDF se guardan en la carpeta `exports/` y se abren automáticamente al terminar
+- ✅ Generador de fichas técnicas y catálogo completo en PDF
+- 🆕 **Botón "📊 Dashboard"** — abre una ventana con estadísticas del inventario:
+  - Total de productos, valor total del inventario y precio promedio
+  - Porcentaje de imágenes descargadas
+  - Producto más caro y más económico
+  - Gráfica de barras: productos por categoría
+  - Gráfica de pastel: estado de descarga de imágenes (Descargadas / Pendientes / Sin URL)
+  - Botón "🔄 Actualizar" para recalcular en tiempo real
 
 ## Formato esperado del Excel a importar
 
@@ -103,5 +108,5 @@ La hoja debe tener estas columnas (en cualquier orden, mismos encabezados):
 - ~~v0.2 — Descarga automática de imágenes desde `imagen_url`~~ ✅ Completado
 - ~~v0.3 — Buscador y filtros en la interfaz~~ ✅ Completado
 - ~~v0.4 — Generador de fichas técnicas en PDF~~ ✅ Completado
-- v0.5 — Dashboard con estadísticas de inventario
+- ~~v0.5 — Dashboard con estadísticas de inventario~~ ✅ Completado
 - v1.0 — Sincronización con MySQL y publicación web

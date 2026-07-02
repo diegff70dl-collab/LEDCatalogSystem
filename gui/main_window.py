@@ -12,6 +12,7 @@ from tkinter import ttk, filedialog, messagebox
 from modules.excel_reader import read_excel_catalog
 from modules.image_downloader import download_all_images
 from modules.pdf_generator import generar_ficha_pdf, generar_catalogo_pdf
+from gui.dashboard import DashboardWindow
 
 try:
     from PIL import Image, ImageTk
@@ -70,6 +71,10 @@ class MainWindow(tk.Frame):
 
         tk.Button(
             toolbar, text="📚 Catálogo PDF", command=self.generate_catalog_pdf
+        ).pack(side="left", padx=4)
+
+        tk.Button(
+            toolbar, text="📊 Dashboard", command=self.open_dashboard
         ).pack(side="left", padx=4)
 
         tk.Button(
@@ -461,3 +466,6 @@ class MainWindow(tk.Frame):
                 os.system(f'xdg-open "{path}"')
         except Exception as e:
             self.logger.warning("No se pudo abrir el PDF automáticamente: %s", e)
+
+    def open_dashboard(self):
+        DashboardWindow(self.root, self.db, self.config)
